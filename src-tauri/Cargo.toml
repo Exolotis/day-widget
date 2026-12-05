@@ -1,0 +1,24 @@
+[package]
+name = "day"
+version = "1.0.0"
+description = "Day, a widget for your desktop"
+authors = ["Prasanna Bhatkar"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+
+[profile.release]
+# small download: strip debug info, optimise for size
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

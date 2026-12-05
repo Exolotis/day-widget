@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Day",
+  "version": "1.0.0",
+  "identifier": "lol.prasanna.day",
+  "build": {
+    "frontendDist": "../app"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Day",
+        "width": 428,
+        "height": 480,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "shortDescription": "Day, a widget for your desktop",
+    "longDescription": "Time, today's weather, a focus timer and a to-do list, on a card that changes with the sky. Everything stays on your device.",
+    "publisher": "Prasanna Bhatkar",
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

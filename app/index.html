@@ -178,6 +178,8 @@ li span{overflow-wrap:anywhere}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  // the desktop app (Tauri) adds window.__TAURI__; it gives the page a way to size its window
+  if (window.__TAURI__ && !window.desk) window.desk = { resize: h => window.__TAURI__.window.getCurrentWindow().setSize(new window.__TAURI__.dpi.LogicalSize(428, h)) };
   const DEMO = /[?&]demo=1/.test(location.search), DESK = !!window.desk;
   if (DESK) { document.documentElement.classList.add('desk'); const n = document.querySelector('#wx .wxs'); if (n) n.textContent = 'Add your city'; }
   const MEM = { sky: 'night', noinstall: true, mode: 'focus', end: 0, left: 17 * 60 + 48, done: { d: new Date().toDateString(), n: 3 },
@@ -362,6 +364,7 @@ li span{overflow-wrap:anywhere}
   $('add').onsubmit = e => { e.preventDefault(); const v = $('task').value.trim(); if (!v) return; tasks.push({ text: v, done: false }); $('task').value = ''; $('add').classList.remove('has'); save(); };
   $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
   drawTasks();
+  if (DESK) ['.card', '.card > section.row', '#date', '#time', '.foot'].forEach(q => document.querySelectorAll(q).forEach(el => el.setAttribute('data-tauri-drag-region', '')));   // drag the card by its empty space
   if (DESK) new ResizeObserver(() => window.desk.resize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 28)).observe(document.querySelector('.card'));
 
   /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */
