@@ -1,0 +1,28 @@
+{
+  "name": "day-widget",
+  "productName": "Day",
+  "version": "1.0.0",
+  "description": "Day: time, weather, a focus timer and a to-do list, as a widget on your desktop.",
+  "author": "Prasanna Bhatkar",
+  "homepage": "https://prasanna.lol",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg --universal"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "lol.prasanna.day",
+    "productName": "Day",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "icon": "build/icon.ico", "artifactName": "Day-Setup.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": false, "shortcutName": "Day" },
+    "mac": { "icon": "build/icon.png", "category": "public.app-category.productivity", "artifactName": "Day.${ext}", "identity": null, "extendInfo": { "LSUIElement": true } },
+    "dmg": { "title": "Day" }
+  }
+}

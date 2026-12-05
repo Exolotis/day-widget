@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Day</title>
+<meta name="description" content="Your day on one small card: time, weather, a focus timer and a to-do list. Free, and saved on your device only.">
+<link rel="manifest" href="/widget/manifest.webmanifest">
+<link rel="icon" href="/widget/icon-192.png">
+<link rel="apple-touch-icon" href="/widget/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Day">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f5" media="(prefers-color-scheme: light)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Day: a small card with the date and time, today's weather, a focus timer and a to-do list.
+   Everything is saved on this device only (localStorage). Its look follows the API site's four skies. */
+/* the four skies from api.moluscca.com; Night is the default until the script picks one */
+:root,[data-sky=night]{--sky:radial-gradient(70% 45% at 50% 108%,rgba(110,150,255,.42),transparent 70%),radial-gradient(circle at 80% 16%,#f4f2e8 0 1.6%,rgba(220,230,255,.28) 3%,rgba(220,230,255,.06) 9%,transparent 18%),linear-gradient(#05070d,#0f1a3a 60%,#1d3470);--bg:#05070d;
+  --card:rgba(14,20,44,.5);--edge:rgba(255,255,255,.09);--ink:#f2f4fa;--ink2:#d2d8ea;--mute:#98a2c2;--faint:#3e4868;--fill:rgba(255,255,255,.06);--fill2:rgba(255,255,255,.12);
+  --btn:#9DB4FF;--btnink:#0b1230;--g1:#9DB4FF;--g2:#6F86FF;--g3:#C9C2FF;--g4:#E8ECFF;--stars:1;--shadow:0 1px 1px rgba(0,0,0,.3),0 24px 70px rgba(0,0,0,.6)}
+[data-sky=evening]{--sky:radial-gradient(55% 38% at 50% 112%,#ffd08a 0 22%,rgba(255,170,100,.55) 45%,transparent 75%),linear-gradient(#2a1b4a,#5b2f6a 35%,#c9607a 72%,#f2a65a);--bg:#2a1b4a;
+  --card:rgba(42,24,70,.42);--edge:rgba(255,255,255,.12);--ink:#fff4ec;--ink2:#ffe2cf;--mute:#e7bfc6;--faint:#8a5a86;--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.15);
+  --btn:#ffd08a;--btnink:#3a1d3c;--g1:#FFD08A;--g2:#FF9F6E;--g3:#E86A8A;--g4:#FFE7B5;--stars:.5;--shadow:0 1px 1px rgba(0,0,0,.2),0 24px 70px rgba(40,10,40,.5)}
+[data-sky=afternoon]{--sky:radial-gradient(45% 35% at 30% 10%,rgba(255,255,255,.95),transparent 70%),radial-gradient(40% 18% at 75% 22%,rgba(255,255,255,.7),transparent 70%),linear-gradient(#c9d3de,#d8e0e8 40%,#e6ebf0 75%,#eef1f4);--bg:#dfe6ee;
+  --card:rgba(255,255,255,.5);--edge:rgba(30,42,56,.08);--ink:#1e2a38;--ink2:#3a4a5c;--mute:#6f7f92;--faint:#b8c3cf;--fill:rgba(30,42,56,.05);--fill2:rgba(30,42,56,.09);
+  --btn:#1e2a38;--btnink:#f4f7fb;--g1:#3a5a8c;--g2:#5a7bb0;--g3:#7a9cc9;--g4:#a9c0dd;--stars:0;--shadow:0 1px 1px rgba(0,0,0,.04),0 18px 50px rgba(40,60,90,.18)}
+[data-sky=day]{--sky:radial-gradient(circle at 88% 6%,#fff6d6 0 5%,rgba(255,224,150,.6) 11%,rgba(255,224,150,.15) 24%,transparent 40%),radial-gradient(40% 14% at 22% 20%,rgba(255,255,255,.65),transparent 70%),linear-gradient(#3a84d4,#60a0e0 55%,#96caf2);--bg:#3a84d4;
+  --card:rgba(14,48,98,.3);--edge:rgba(255,255,255,.2);--ink:#ffffff;--ink2:#f1f7ff;--mute:rgba(241,248,255,.82);--faint:rgba(255,255,255,.35);--fill:rgba(255,255,255,.12);--fill2:rgba(255,255,255,.2);
+  --btn:#ffffff;--btnink:#1f5fae;--g1:#FFF7DA;--g2:#FFD66B;--g3:#FFE9A6;--g4:#FFFFFF;--stars:0;--shadow:0 1px 1px rgba(0,0,0,.08),0 24px 60px rgba(10,50,110,.35)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+.demo body{pointer-events:none;user-select:none}
+.demo body::before{transition:none}
+.install{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);background:var(--card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--edge);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:var(--shadow);font-size:13px;color:var(--ink2);animation:in .4s ease}
+.install button{font-size:13px;font-weight:600;color:var(--btnink);background:var(--btn);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.install .x{background:none;color:var(--mute);padding:7px 8px}
+@media(display-mode:standalone){.install{display:none!important}body{padding:10px}}
+html,body{height:100%}
+body::before{content:'';position:fixed;inset:0;z-index:-2;background:var(--sky);transition:opacity .6s}
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--stars);background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#fff,transparent),radial-gradient(1.4px 1.4px at 44% 22%,#fff,transparent),radial-gradient(1px 1px at 61% 12%,#fff,transparent),radial-gradient(1.2px 1.2px at 72% 30%,#fff,transparent),radial-gradient(1px 1px at 90% 26%,#fff,transparent),radial-gradient(1.2px 1.2px at 8% 46%,#fff,transparent),radial-gradient(1px 1px at 93% 52%,#fff,transparent),radial-gradient(1px 1px at 18% 70%,#fff,transparent),radial-gradient(1.2px 1.2px at 84% 74%,#fff,transparent),radial-gradient(1px 1px at 36% 88%,#fff,transparent),radial-gradient(1px 1px at 66% 92%,#fff,transparent)}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 'Albert Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.card{transition:background-color .8s,color .8s,border-color .8s;position:relative;isolation:isolate;width:100%;max-width:380px;background:var(--card);backdrop-filter:saturate(180%) blur(30px);-webkit-backdrop-filter:saturate(180%) blur(30px);border:1px solid rgba(255,255,255,.22);border-radius:30px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.25);padding:22px 22px 18px;display:flex;flex-direction:column;gap:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.label{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mute)}
+.hr{height:1px;background:var(--edge)}
+
+/* top: date, time, weather */
+.date{font-size:13px;font-weight:600;color:var(--mute)}
+.time{font-size:54px;font-weight:600;letter-spacing:-.045em;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums}
+.time small{font-size:18px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:4px}
+.wx{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;min-width:110px}
+.wx svg{width:40px;height:40px}
+.temp{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.wxs{font-size:12px;color:var(--mute);line-height:1.3}
+.wxbtn{font-size:12px;font-weight:600;color:var(--ink);background:var(--fill);border-radius:999px;padding:6px 12px}
+.wxbtn:hover{background:var(--fill2)}
+
+/* focus timer */
+.focus{display:flex;align-items:center;gap:16px}
+.dial{position:relative;width:96px;height:96px;flex:none}
+.dial svg{width:96px;height:96px;transform:rotate(-90deg);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--g2) 45%,transparent))}
+.dial .track{stroke:var(--fill2)}
+.dial .prog{stroke:url(#arc);transition:stroke-dashoffset .9s linear}
+.dial b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:21px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dial b small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:2px}
+.fbody{flex:1;display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;background:var(--fill);border:1px solid var(--edge);border-radius:10px;padding:2px}
+.seg button{flex:1;font-size:12px;font-weight:600;color:var(--mute);padding:6px 0;border-radius:8px;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{color:var(--ink);background:var(--fill2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.15)}
+.fbtns{display:flex;gap:8px}
+.primary{flex:1;font-weight:600;font-size:14px;border-radius:12px;padding:9px 0;color:var(--btnink);background:var(--btn);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px color-mix(in srgb,var(--btn) 30%,transparent);transition:transform .15s,filter .2s}
+.primary:active{transform:scale(.97)}
+.primary:hover{filter:brightness(1.08)}
+.ghost{font-weight:600;font-size:14px;border-radius:12px;padding:9px 14px;background:var(--fill);border:1px solid var(--edge)}
+.ghost:hover{background:var(--fill2)}
+.sessions{font-size:12px;color:var(--mute)}
+.edit{display:flex;flex-direction:column;gap:10px;background:var(--fill);border:1px solid var(--edge);border-radius:18px;padding:14px;animation:in .25s ease}
+.erow{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:30px;height:30px;border-radius:50%;background:var(--fill2);font-size:17px;font-weight:600;line-height:1;display:grid;place-items:center;transition:transform .12s}
+.step button:active{transform:scale(.9)}
+.step button:disabled{opacity:.35;cursor:default}
+.step b{min-width:62px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+
+
+/* to-do */
+.add{display:flex;align-items:center;gap:10px;background:var(--fill);border-radius:12px;padding:0 6px 0 12px}
+.add input{flex:1;border:0;background:none;outline:none;padding:10px 0;font-size:14px}
+.add input::placeholder{color:var(--mute)}
+.add button{font-size:13px;font-weight:600;color:var(--btnink);background:var(--btn);border-radius:8px;padding:5px 10px;opacity:0;transition:opacity .2s}
+.add.has button{opacity:1}
+ul{list-style:none;padding:0;display:flex;flex-direction:column;max-height:210px;overflow:auto;scrollbar-width:thin}
+li{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--edge);animation:in .25s ease}
+li:last-child{border-bottom:0}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+.chk{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--faint);background:transparent;flex:none;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.chk svg{width:11px;height:11px;opacity:0;transition:opacity .15s}
+li.done .chk{background:var(--btn);border-color:transparent;box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 22%,transparent)}
+li.done .chk svg{opacity:1}
+li span{flex:1;font-size:14px;transition:color .2s}
+li.done span{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--faint)}
+.del{width:22px;height:22px;border-radius:50%;color:var(--mute);opacity:0;transition:opacity .2s;display:grid;place-items:center}
+li:hover .del,.del:focus{opacity:1}
+.del:hover{background:var(--fill2);color:var(--ink)}
+.empty{font-size:13px;color:var(--mute);padding:6px 2px}
+.clear{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.clear:hover{color:var(--ink)}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute)}
+.themes{display:flex;gap:7px}
+.themes button{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .2s}
+.themes button:hover{transform:scale(1.15)}
+.themes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid color-mix(in srgb,var(--g2) 80%,transparent);outline-offset:2px}
+.add:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--g2) 55%,transparent)}
+.add input:focus-visible{outline:none}
+li.done .chk{animation:pop .3s ease}
+@keyframes pop{50%{transform:scale(1.18)}}
+li span{overflow-wrap:anywhere}
+.ghost[aria-disabled=true]{opacity:.45;pointer-events:none}
+.wx{cursor:default}.wx.can{cursor:pointer}
+.wxload{font-size:12px;color:var(--mute)}
+.cityf input{width:128px;border:0;outline:none;background:var(--fill);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--ink);text-align:right}
+.cityf input::placeholder{color:var(--mute)}
+/* the desktop app (Windows and Mac): just the card on your wallpaper, drag it by its edges */
+.desk body{background:transparent;padding:14px;display:block}
+.desk body::before,.desk body::after{display:none}
+.desk .card{max-width:none;-webkit-app-region:drag;background:var(--sky);background-color:var(--bg);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.desk[data-sky=night] .card{background:radial-gradient(70% 45% at 50% 108%,rgba(110,150,255,.42),transparent 70%),radial-gradient(circle at 60% 9%,#f4f2e8 0 2.2%,rgba(220,230,255,.28) 4%,rgba(220,230,255,.06) 12%,transparent 24%),linear-gradient(#05070d,#0f1a3a 60%,#1d3470)}
+.desk[data-sky=day] .card{background:radial-gradient(circle at 60% 8%,#fff6d6 0 5%,rgba(255,224,150,.6) 11%,rgba(255,224,150,.15) 24%,transparent 40%),linear-gradient(#3a84d4,#60a0e0 55%,#96caf2)}
+.desk button,.desk input,.desk form,.desk ul,.desk .seg,.desk .edit,.desk .wx{-webkit-app-region:no-drag}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(hover:none){.del{opacity:1}}
+</style>
+</head>
+<body>
+<div class="install" id="install" hidden><span id="installtext">Get Day as an app</span><button type="button" id="installbtn">Install</button><button type="button" class="x" id="installx" aria-label="Hide">Not now</button></div>
+<main class="card" aria-label="Day planner">
+  <section class="row" style="align-items:flex-start">
+    <div><div class="date" id="date"></div><div class="time" id="time"></div></div>
+    <div class="wx" id="wx"><button class="wxbtn" id="wxbtn" type="button">Show weather</button><span class="wxs">Uses your location once</span></div>
+  </section>
+
+  <div class="hr"></div>
+
+  <section class="focus" aria-label="Focus timer">
+    <div class="dial"><svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".4" style="stop-color:var(--g2)"/><stop offset=".75" style="stop-color:var(--g3)"/><stop offset="1" style="stop-color:var(--g4)"/></linearGradient></defs><circle class="track" cx="48" cy="48" r="42" fill="none" stroke-width="4"/><circle class="prog" id="prog" cx="48" cy="48" r="42" fill="none" stroke-width="4" stroke-linecap="round"/></svg><b role="timer" aria-live="off"><span id="clock">25:00</span><small id="mode">Focus</small></b></div>
+    <div class="fbody">
+      <div class="seg" role="group" aria-label="Timer length"><button type="button" data-k="focus"></button><button type="button" data-k="break"></button><button type="button" data-k="long"></button></div>
+      <div class="fbtns"><button class="primary" id="go" type="button">Start</button><button class="ghost" id="reset" type="button" aria-label="Reset timer">Reset</button></div>
+      <div class="row"><span class="sessions" id="sessions"></span><button class="clear" id="edit" type="button">Edit times</button></div>
+    </div>
+  </section>
+
+  <section class="edit" id="editbox" hidden aria-label="Timer lengths">
+    <div class="erow" data-k="focus"><span>Focus</span><div class="step"><button type="button" data-d="-1" aria-label="Shorter focus">&minus;</button><b></b><button type="button" data-d="1" aria-label="Longer focus">+</button></div></div>
+    <div class="erow" data-k="break"><span>Break</span><div class="step"><button type="button" data-d="-1" aria-label="Shorter break">&minus;</button><b></b><button type="button" data-d="1" aria-label="Longer break">+</button></div></div>
+    <div class="erow" data-k="long"><span>Long break</span><div class="step"><button type="button" data-d="-1" aria-label="Shorter long break">&minus;</button><b></b><button type="button" data-d="1" aria-label="Longer long break">+</button></div></div>
+    <button class="primary" id="editdone" type="button" style="flex:none;width:100%">Done</button>
+  </section>
+
+  <div class="hr"></div>
+
+  <section aria-label="To-do list" style="display:flex;flex-direction:column;gap:10px">
+    <div class="row"><span class="label" id="left">To do</span><button class="clear" id="clear" type="button" hidden>Clear done</button></div>
+    <form class="add" id="add"><input id="task" maxlength="120" placeholder="Add a task" autocomplete="off" aria-label="New task"><button type="submit">Add</button></form>
+    <ul id="list"></ul>
+  </section>
+
+  <div class="foot"><span>Saved on this device only</span><div class="themes" id="themes" role="group" aria-label="Sky"></div></div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const DEMO = /[?&]demo=1/.test(location.search), DESK = !!window.desk;
+  if (DESK) { document.documentElement.classList.add('desk'); const n = document.querySelector('#wx .wxs'); if (n) n.textContent = 'Add your city'; }
+  const MEM = { sky: 'night', noinstall: true, mode: 'focus', end: 0, left: 17 * 60 + 48, done: { d: new Date().toDateString(), n: 3 },
+    tasks: [{ text: 'Morning run', done: true }, { text: 'Finish the report', done: false }, { text: 'Call home', done: false }],
+    wx: { at: Date.now(), w: { t: 24, code: 1, day: 1, hi: 29, lo: 19, rain: 0, city: '' } } };
+  const real = { get: (k, d) => { try { const v = localStorage.getItem('day.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('day.' + k, JSON.stringify(v)); } catch (e) {} } };
+  const store = DEMO ? { get: (k, d) => k in MEM ? MEM[k] : d, set: (k, v) => { MEM[k] = v; } } : real;
+
+
+  /* ---------- skies: Auto follows the time of day, like api.moluscca.com ---------- */
+  const SKY = {
+    auto: ['Auto, follows the time', 'conic-gradient(#0f1a3a 0 25%,#3a84d4 0 50%,#d8e0e8 0 75%,#c9607a 0)'],
+    night: ['Night', 'linear-gradient(#05070d,#1d3470)'],
+    evening: ['Evening', 'linear-gradient(#5b2f6a,#c9607a 55%,#f2a65a)'],
+    afternoon: ['Afternoon', 'linear-gradient(#c9d3de,#eef1f4)'],
+    day: ['Day', 'linear-gradient(#3a84d4,#96caf2)']
+  };
+  const byHour = h => h >= 6 && h < 12 ? 'day' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 20 ? 'evening' : 'night';
+  let pick = SKY[store.get('sky')] ? store.get('sky') : 'auto';
+  function paint() {
+    const sky = pick === 'auto' ? byHour(new Date().getHours()) : pick;
+    document.documentElement.dataset.sky = sky;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = bg);
+    document.querySelectorAll('#themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === pick));
+  }
+  Object.entries(SKY).forEach(([k, [name, look]]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.title = name; b.setAttribute('aria-label', name); b.style.background = look; b.onclick = () => { pick = k; store.set('sky', k); paint(); }; $('themes').appendChild(b); });
+  paint(); setInterval(paint, 60000);   // Auto moves to the next sky on the hour it changes
+
+  /* ---------- install as an app ---------- */
+  if (!DEMO && !DESK && 'serviceWorker' in navigator) navigator.serviceWorker.register('/widget/sw.js', { scope: '/widget/' }).catch(() => {});
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone && !store.get('sized')) { try { window.resizeTo(420, 760); store.set('sized', true); } catch (e) {} }   // a neat widget-sized window the first time
+  let promptEvent = null;
+  const showInstall = text => { if (DEMO || DESK || standalone || store.get('noinstall')) return; if (text) { $('installtext').textContent = text; $('installbtn').hidden = true; } $('install').hidden = false; };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; showInstall(); });
+  $('installbtn').onclick = async () => { if (!promptEvent) return; promptEvent.prompt(); await promptEvent.userChoice; promptEvent = null; $('install').hidden = true; };
+  $('installx').onclick = () => { $('install').hidden = true; store.set('noinstall', true); };
+  addEventListener('appinstalled', () => { $('install').hidden = true; });
+  const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS) showInstall('To install: tap Share, then Add to Home Screen');
+  else if (/Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua)) showInstall('To install: File, then Add to Dock');
+  /* ---------- date and time ---------- */
+  function tick() {
+    const d = new Date();
+    $('date').textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+    const h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+    $('time').innerHTML = ((h % 12) || 12) + ':' + m + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>';
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- weather (Open-Meteo, free, no key) ---------- */
+  const ICON = {   // simple line drawings in the text colour
+    sun: '<circle cx="20" cy="20" r="7" fill="#FFC83D"/><g stroke="#FFC83D" stroke-width="2.2" stroke-linecap="round"><path d="M20 4v4M20 32v4M4 20h4M32 20h4M8.7 8.7l2.8 2.8M28.5 28.5l2.8 2.8M8.7 31.3l2.8-2.8M28.5 11.5l2.8-2.8"/></g>',
+    moon: '<path d="M26 27a10 10 0 0 1-9-15 10 10 0 1 0 13 13 10 10 0 0 1-4 2z" fill="#C9C2FF"/>',
+    cloud: '<path d="M12 29h17a6 6 0 0 0 0-12 8 8 0 0 0-15.5 2A5 5 0 0 0 12 29z" fill="currentColor" opacity=".85"/>',
+    part: '<circle cx="14" cy="14" r="6" fill="#FFC83D"/><path d="M14 31h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.5 2A4.5 4.5 0 0 0 14 31z" fill="currentColor" opacity=".85"/>',
+    rain: '<path d="M12 24h17a6 6 0 0 0 0-12 8 8 0 0 0-15.5 2A5 5 0 0 0 12 24z" fill="currentColor" opacity=".85"/><g stroke="#5AA9F2" stroke-width="2.2" stroke-linecap="round"><path d="M14 29l-2 5M21 29l-2 5M28 29l-2 5"/></g>',
+    storm: '<path d="M12 22h17a6 6 0 0 0 0-12 8 8 0 0 0-15.5 2A5 5 0 0 0 12 22z" fill="currentColor" opacity=".85"/><path d="M21 24l-4 7h5l-3 7 8-10h-5l3-4z" fill="#FFC83D"/>',
+    fog: '<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".7"><path d="M8 16h24M6 22h28M10 28h20"/></g>',
+    snow: '<path d="M12 24h17a6 6 0 0 0 0-12 8 8 0 0 0-15.5 2A5 5 0 0 0 12 24z" fill="currentColor" opacity=".85"/><g fill="#9DB4FF"><circle cx="14" cy="31" r="1.8"/><circle cx="21" cy="33" r="1.8"/><circle cx="28" cy="31" r="1.8"/></g>'
+  };
+  const SAY = c => c === 0 ? ['Clear', 'sun'] : c <= 2 ? ['Partly cloudy', 'part'] : c === 3 ? ['Cloudy', 'cloud'] : c <= 48 ? ['Foggy', 'fog'] : c <= 67 ? ['Rain', 'rain'] : c <= 77 ? ['Snow', 'snow'] : c <= 82 ? ['Showers', 'rain'] : ['Thunderstorms', 'storm'];
+  function drawWx(w) {
+    const [said, ic] = SAY(w.code), icon = ic === 'sun' && !w.day ? 'moon' : ic;
+    const rain = w.rain >= 40 ? ' · ' + w.rain + '% rain' : '';
+    $('wx').classList.add('can'); $('wx').title = 'Tap to update your location';
+    $('wx').innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + ICON[icon] + '</svg><div class="temp">' + Math.round(w.t) + '°</div><div class="wxs">' + said + rain + '</div><div class="wxs">H ' + Math.round(w.hi) + '°  L ' + Math.round(w.lo) + '°' + (w.city ? ' · ' + w.city : '') + '</div>';
+  }
+  async function loadWx(lat, lon, city) {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1';
+    const j = await (await fetch(u)).json();
+    const w = { t: j.current.temperature_2m, code: j.current.weather_code, day: j.current.is_day, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0], rain: j.daily.precipitation_probability_max[0] || 0, city };
+    store.set('wx', { at: Date.now(), w }); drawWx(w); $('wx').classList.add('can'); $('wx').title = 'Tap to update your location';
+  }
+  function askCity(note) {
+    $('wx').classList.remove('can');
+    $('wx').innerHTML = '<form class="cityf" id="cityf"><input id="cityi" maxlength="60" placeholder="Your city" autocomplete="off" aria-label="Your city"></form><span class="wxs">' + (note || 'For the weather') + '</span>';
+    const i = $('cityi'); i.focus();
+    $('cityf').onsubmit = async e => {
+      e.preventDefault(); const q = i.value.trim(); if (!q) return; i.disabled = true;
+      try {
+        const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(q))).json(), r = g.results && g.results[0];
+        if (!r) { i.disabled = false; i.value = ''; i.placeholder = 'Not found, try again'; return; }
+        store.set('loc', { lat: +r.latitude.toFixed(2), lon: +r.longitude.toFixed(2) }); store.set('city', r.name); refresh();
+      } catch (err) { i.disabled = false; i.placeholder = 'Offline, try later'; }
+    };
+  }
+  function locate() {
+    if (DESK || !navigator.geolocation) return askCity();
+    if ($('wxbtn')) $('wxbtn').textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(p => { store.set('loc', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }); refresh(); },
+      () => askCity('Location is off, type your city'), { timeout: 10000, maximumAge: 3600000 });
+  }
+  // tap the weather any time to update your location
+  $('wx').onclick = e => { if (e.target.closest('#wxbtn') || ($('wx').classList.contains('can') && !e.target.closest('form'))) locate(); };
+  const cached = store.get('wx');
+  let loc = store.get('loc');
+  if (cached) drawWx(cached.w);                                   // last known weather straight away, even offline
+  else if (loc) $('wx').innerHTML = '<span class="wxload">Loading weather…</span>';
+  const refresh = () => { if (DEMO) return; loc = store.get('loc'); if (loc) loadWx(loc.lat, loc.lon, store.get('city')).catch(() => { if (!store.get('wx')) $('wx').innerHTML = '<button class="wxbtn" id="wxbtn" type="button">Retry weather</button>'; }); };
+  if (loc && (!cached || Date.now() - cached.at > 30 * 60000)) refresh();
+  setInterval(refresh, 30 * 60000);
+
+  /* ---------- focus timer ---------- */
+  const R = 42, C = 2 * Math.PI * R, prog = $('prog'); prog.style.strokeDasharray = C;
+  const LIMIT = { focus: [5, 120, 5], break: [1, 30, 1], long: [5, 60, 5] };   // shortest, longest, step (minutes)
+  const NAME = { focus: 'Focus', break: 'Break', long: 'Long' };
+  let mins = Object.assign({ focus: 25, break: 5, long: 15 }, store.get('mins', {}));
+  let mode = LIMIT[store.get('mode')] ? store.get('mode') : 'focus', len = mins[mode];
+  let end = store.get('end', 0), left = store.get('left', len * 60), timer = null;
+  let done = store.get('done', { d: '', n: 0 });
+  const newDay = () => { const t = new Date().toDateString(); if (done.d !== t) { done = { d: t, n: 0 }; store.set('done', done); } };
+  newDay();
+  function show() {
+    const s = Math.max(0, Math.round(end ? (end - Date.now()) / 1000 : left));
+    $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    $('mode').textContent = mode === 'focus' ? 'Focus' : 'Break';
+    prog.style.strokeDashoffset = C * (1 - s / (len * 60));
+    $('go').textContent = end ? 'Pause' : s < len * 60 ? 'Resume' : 'Start';
+    newDay();
+    $('reset').setAttribute('aria-disabled', !end && s >= len * 60);
+    $('sessions').textContent = done.n ? done.n + (done.n === 1 ? ' session today' : ' sessions today') : 'No sessions yet';
+    document.querySelectorAll('.seg button').forEach(b => { b.textContent = NAME[b.dataset.k] + ' ' + mins[b.dataset.k]; b.setAttribute('aria-pressed', b.dataset.k === mode); });
+    document.title = end ? $('clock').textContent + ' · Day' : 'Day';
+    if (end && s === 0) finish();
+  }
+  function run() { clearInterval(timer); timer = setInterval(show, 250); show(); }
+  function finish(quiet) {
+    end = 0; left = len * 60; clearInterval(timer);
+    if (mode === 'focus') { done.n++; store.set('done', done); }
+    store.set('end', 0); store.set('left', left); show();
+    if (quiet || DEMO) return;
+    chime();
+    try { if (Notification.permission === 'granted') new Notification(mode === 'focus' ? 'Focus session done' : 'Break over', { body: mode === 'focus' ? 'Nice. Take a short break.' : 'Back to it.' }); } catch (e) {}
+  }
+  function chime() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(.2, a.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + 1.2); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {} }
+  $('go').onclick = () => {
+    if (end) { left = Math.max(0, (end - Date.now()) / 1000); end = 0; clearInterval(timer); }
+    else { end = Date.now() + left * 1000; run(); try { if (!DEMO && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+    store.set('end', end); store.set('left', left); show();
+  };
+  $('reset').onclick = () => { end = 0; left = len * 60; clearInterval(timer); store.set('end', 0); store.set('left', left); show(); };
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { mode = b.dataset.k; len = mins[mode]; store.set('mode', mode); $('reset').onclick(); });
+
+  // Edit times: steppers for each length, saved on this device
+  function drawEdit() {
+    document.querySelectorAll('.erow').forEach(r => { const k = r.dataset.k, [lo, hi] = LIMIT[k]; r.querySelector('b').textContent = mins[k] + ' min';
+      r.querySelector('[data-d="-1"]').disabled = mins[k] <= lo; r.querySelector('[data-d="1"]').disabled = mins[k] >= hi; });
+  }
+  document.querySelectorAll('.erow button').forEach(b => b.onclick = () => {
+    const k = b.closest('.erow').dataset.k, [lo, hi, st] = LIMIT[k], fresh = !end && left >= mins[k] * 60;
+    mins[k] = Math.min(hi, Math.max(lo, mins[k] + st * +b.dataset.d)); store.set('mins', mins); drawEdit();
+    if (k === mode) { len = mins[k]; if (fresh) { left = len * 60; store.set('left', left); } }   // a running or paused timer keeps its time
+    show();
+  });
+  $('edit').onclick = () => { const box = $('editbox'); box.hidden = !box.hidden; $('edit').textContent = box.hidden ? 'Edit times' : 'Close'; drawEdit(); };
+  $('editdone').onclick = () => $('edit').onclick();
+  if (end && end <= Date.now()) finish(true);   // it ended while the widget was closed
+  else if (end) run(); else show();
+
+  /* ---------- to-do list ---------- */
+  let tasks = store.get('tasks', []);
+  function drawTasks() {
+    const ul = $('list'); ul.textContent = '';
+    if (!tasks.length) { const e = document.createElement('li'); e.className = 'empty'; e.style.border = '0'; e.textContent = 'Nothing yet. Add your first task.'; ul.appendChild(e); }
+    tasks.forEach((t, i) => {
+      const li = document.createElement('li'); if (t.done) li.className = 'done';
+      const c = document.createElement('button'); c.className = 'chk'; c.type = 'button'; c.setAttribute('aria-label', (t.done ? 'Mark not done: ' : 'Mark done: ') + t.text);
+      c.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="var(--btnink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      c.onclick = () => { t.done = !t.done; save(); };
+      const s = document.createElement('span'); s.textContent = t.text;
+      const d = document.createElement('button'); d.className = 'del'; d.type = 'button'; d.setAttribute('aria-label', 'Delete: ' + t.text); d.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      d.onclick = () => { tasks.splice(i, 1); save(); };
+      li.append(c, s, d); ul.appendChild(li);
+    });
+    const open = tasks.filter(t => !t.done).length;
+    $('left').textContent = tasks.length ? (open ? open + ' to do' : 'All done') : 'To do';
+    $('clear').hidden = !tasks.some(t => t.done);
+  }
+  function save() { store.set('tasks', tasks); drawTasks(); }
+  $('task').oninput = e => $('add').classList.toggle('has', !!e.target.value.trim());
+  $('add').onsubmit = e => { e.preventDefault(); const v = $('task').value.trim(); if (!v) return; tasks.push({ text: v, done: false }); $('task').value = ''; $('add').classList.remove('has'); save(); };
+  $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
+  drawTasks();
+  if (DESK) new ResizeObserver(() => window.desk.resize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 28)).observe(document.querySelector('.card'));
+
+  /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */
+  if (DEMO) {
+    document.documentElement.classList.add('demo');
+    $('go').onclick();                                            // the focus timer is running
+    const order = ['night', 'day', 'afternoon', 'evening']; let n = 0;
+    setInterval(() => { n = (n + 1) % order.length; pick = order[n]; paint(); }, 3200);
+    setInterval(() => { tasks[1].done = !tasks[1].done; save(); }, 4100);   // a task gets ticked, then unticked
+  }
+})();
+</script>
+</body>
+</html>
