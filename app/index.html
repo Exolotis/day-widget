@@ -133,6 +133,16 @@ li span{overflow-wrap:anywhere}
 .desk .card{max-width:none;-webkit-app-region:drag;background:var(--sky);background-color:var(--bg);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 .desk[data-sky=night] .card{background:radial-gradient(70% 45% at 50% 108%,rgba(110,150,255,.42),transparent 70%),radial-gradient(circle at 60% 9%,#f4f2e8 0 2.2%,rgba(220,230,255,.28) 4%,rgba(220,230,255,.06) 12%,transparent 24%),linear-gradient(#05070d,#0f1a3a 60%,#1d3470)}
 .desk[data-sky=day] .card{background:radial-gradient(circle at 60% 8%,#fff6d6 0 5%,rgba(255,224,150,.6) 11%,rgba(255,224,150,.15) 24%,transparent 40%),linear-gradient(#3a84d4,#60a0e0 55%,#96caf2)}
+.desk body{height:100vh;overflow:hidden}
+.desk .card{height:100%;overflow:hidden;container-type:size;gap:14px;padding:18px 20px 14px}
+.desk .time{font-size:clamp(34px,16cqw,60px)}
+.desk .foot{opacity:0;transition:opacity .25s;margin-top:auto}
+.desk .card:hover .foot{opacity:1}
+.desk .todo{min-height:0;flex:1}
+.desk .todo ul{max-height:none;flex:1;min-height:0}
+@container (max-height:390px){.hr2,.todo{display:none!important}}
+@container (max-height:235px){.hr1,.focus,.edit{display:none}.foot{display:none}}
+@container (max-width:300px){.wx .wxs:last-child{display:none}.seg button{font-size:11px}}
 .desk button,.desk input,.desk form,.desk ul,.desk .seg,.desk .edit,.desk .wx{-webkit-app-region:no-drag}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(hover:none){.del{opacity:1}}
@@ -146,7 +156,7 @@ li span{overflow-wrap:anywhere}
     <div class="wx" id="wx"><button class="wxbtn" id="wxbtn" type="button">Show weather</button><span class="wxs">Uses your location once</span></div>
   </section>
 
-  <div class="hr"></div>
+  <div class="hr hr1"></div>
 
   <section class="focus" aria-label="Focus timer">
     <div class="dial"><svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".4" style="stop-color:var(--g2)"/><stop offset=".75" style="stop-color:var(--g3)"/><stop offset="1" style="stop-color:var(--g4)"/></linearGradient></defs><circle class="track" cx="48" cy="48" r="42" fill="none" stroke-width="4"/><circle class="prog" id="prog" cx="48" cy="48" r="42" fill="none" stroke-width="4" stroke-linecap="round"/></svg><b role="timer" aria-live="off"><span id="clock">25:00</span><small id="mode">Focus</small></b></div>
@@ -164,9 +174,9 @@ li span{overflow-wrap:anywhere}
     <button class="primary" id="editdone" type="button" style="flex:none;width:100%">Done</button>
   </section>
 
-  <div class="hr"></div>
+  <div class="hr hr2"></div>
 
-  <section aria-label="To-do list" style="display:flex;flex-direction:column;gap:10px">
+  <section class="todo" aria-label="To-do list" style="display:flex;flex-direction:column;gap:10px">
     <div class="row"><span class="label" id="left">To do</span><button class="clear" id="clear" type="button" hidden>Clear done</button></div>
     <form class="add" id="add"><input id="task" maxlength="120" placeholder="Add a task" autocomplete="off" aria-label="New task"><button type="submit">Add</button></form>
     <ul id="list"></ul>
@@ -178,8 +188,8 @@ li span{overflow-wrap:anywhere}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  // the desktop app (Tauri) adds window.__TAURI__; it gives the page a way to size its window
-  if (window.__TAURI__ && !window.desk) window.desk = { resize: h => window.__TAURI__.window.getCurrentWindow().setSize(new window.__TAURI__.dpi.LogicalSize(428, h)) };
+  // the desktop app (Tauri) adds window.__TAURI__, which tells the page it is the desktop widget
+  if (window.__TAURI__ && !window.desk) window.desk = {};
   const DEMO = /[?&]demo=1/.test(location.search), DESK = !!window.desk;
   if (DESK) { document.documentElement.classList.add('desk'); const n = document.querySelector('#wx .wxs'); if (n) n.textContent = 'Add your city'; }
   const MEM = { sky: 'night', noinstall: true, mode: 'focus', end: 0, left: 17 * 60 + 48, done: { d: new Date().toDateString(), n: 3 },
@@ -365,7 +375,6 @@ li span{overflow-wrap:anywhere}
   $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
   drawTasks();
   if (DESK) ['.card', '.card > section.row', '#date', '#time', '.foot'].forEach(q => document.querySelectorAll(q).forEach(el => el.setAttribute('data-tauri-drag-region', '')));   // drag the card by its empty space
-  if (DESK) new ResizeObserver(() => window.desk.resize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 28)).observe(document.querySelector('.card'));
 
   /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */
   if (DEMO) {
