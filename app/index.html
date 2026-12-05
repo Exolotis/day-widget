@@ -95,7 +95,8 @@ button{cursor:pointer;border:0;background:none}
 .add input::placeholder{color:var(--mute)}
 .add button{font-size:13px;font-weight:600;color:var(--btnink);background:var(--btn);border-radius:8px;padding:5px 10px;opacity:0;transition:opacity .2s}
 .add.has button{opacity:1}
-ul{list-style:none;padding:0;display:flex;flex-direction:column;max-height:210px;overflow:auto;scrollbar-width:thin}
+ul{list-style:none;padding:0;display:flex;flex-direction:column;max-height:210px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
+ul::-webkit-scrollbar{width:4px}ul::-webkit-scrollbar-thumb{background:var(--fill2);border-radius:4px}ul::-webkit-scrollbar-button{display:none}
 li{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--edge);animation:in .25s ease}
 li:last-child{border-bottom:0}
 @keyframes in{from{opacity:0;transform:translateY(-4px)}}
@@ -143,6 +144,14 @@ li span{overflow-wrap:anywhere}
 @container (max-height:390px){.hr2,.todo{display:none!important}}
 @container (max-height:235px){.hr1,.focus,.edit{display:none}.foot{display:none}}
 @container (max-width:300px){.wx .wxs:last-child{display:none}.seg button{font-size:11px}}
+.desk ul{scrollbar-width:none}.desk ul::-webkit-scrollbar{display:none}
+.rz{position:fixed;z-index:20;-webkit-app-region:no-drag}
+.rz-e{top:24px;right:0;bottom:24px;width:10px;cursor:ew-resize}
+.rz-w{top:24px;left:0;bottom:24px;width:10px;cursor:ew-resize}
+.rz-s{left:24px;right:24px;bottom:0;height:10px;cursor:ns-resize}
+.rz-se{right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize}
+.rz-se::after{content:'';position:absolute;right:16px;bottom:16px;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);border-radius:0 0 3px 0;opacity:0;transition:opacity .2s}
+.desk body:hover .rz-se::after{opacity:.7}
 .desk button,.desk input,.desk form,.desk ul,.desk .seg,.desk .edit,.desk .wx{-webkit-app-region:no-drag}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(hover:none){.del{opacity:1}}
@@ -374,6 +383,11 @@ li span{overflow-wrap:anywhere}
   $('add').onsubmit = e => { e.preventDefault(); const v = $('task').value.trim(); if (!v) return; tasks.push({ text: v, done: false }); $('task').value = ''; $('add').classList.remove('has'); save(); };
   $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
   drawTasks();
+  if (DESK && window.__TAURI__) [['e', 'East'], ['w', 'West'], ['s', 'South'], ['se', 'SouthEast']].forEach(([k, dir]) => {   // grab an edge or the corner to resize
+    const h = document.createElement('div'); h.className = 'rz rz-' + k; h.setAttribute('aria-hidden', 'true');
+    h.addEventListener('mousedown', e => { if (e.button === 0) { e.preventDefault(); window.__TAURI__.window.getCurrentWindow().startResizeDragging(dir); } });
+    document.body.appendChild(h);
+  });
   if (DESK) ['.card', '.card > section.row', '#date', '#time', '.foot'].forEach(q => document.querySelectorAll(q).forEach(el => el.setAttribute('data-tauri-drag-region', '')));   // drag the card by its empty space
 
   /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */

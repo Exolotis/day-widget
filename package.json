@@ -1,7 +1,7 @@
 {
   "name": "day-widget",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Day: time, weather, a focus timer and a to-do list, as a widget on your desktop.",
   "scripts": {
     "tauri": "tauri",
